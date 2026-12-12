@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBER WALL STREET — Бизнес-Кликер & Биржа</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #00ff9d;
+            --neon-blue: #00d2ff;
+            --neon-purple: #b537f2;
+            --neon-red: #ff2a5f;
+            --bg-dark: #07090e;
+            --panel-bg: #0f1420;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .cyber-grid {
+            background-image: 
+                linear-gradient(to right, rgba(0, 255, 157, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 210, 255, 0.03) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .neon-border-green {
+            border: 1px solid rgba(0, 255, 157, 0.3);
+            box-shadow: 0 0 15px rgba(0, 255, 157, 0.08);
+        }
+        .neon-border-blue {
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.08);
+        }
+        .neon-border-red {
+            border: 1px solid rgba(255, 42, 95, 0.35);
+            box-shadow: 0 0 15px rgba(255, 42, 95, 0.1);
+        }
+        .click-btn-glow {
+            background: radial-gradient(circle at 30% 30%, #10b981, #047857 60%, #064e3b 100%);
+            box-shadow: 0 0 35px rgba(16, 185, 129, 0.45), inset 0 2px 10px rgba(255,255,255,0.35);
+            transition: transform 0.06s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+        }
+        .click-btn-glow:active, .click-btn-active {
+            transform: scale(0.93) !important;
+            box-shadow: 0 0 55px rgba(0, 255, 157, 0.8), inset 0 2px 15px rgba(255,255,255,0.6);
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.9); }
+            50% { opacity: 1; transform: translateY(-45px) scale(1.12); }
+            100% { opacity: 0; transform: translateY(-95px) scale(0.95); }
+        }
+        .floating-text {
+            position: fixed;
+            pointer-events: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            z-index: 9999;
+            animation: floatUp 0.85s ease-out forwards;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0d14; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        canvas {
+            display: block;
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="cyber-grid min-h-screen flex flex-col">
+
+    <!-- ==================== ТОСТ-УВЕДОМЛЕНИЯ (Вместо alert) ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- ==================== ЭКРАН 1: ЛОББИ И ВХОД ==================== -->
+    <div id="lobby-screen" class="flex-1 flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl bg-[#0f1420]/95 backdrop-blur-xl rounded-2xl neon-border-blue p-6 md:p-8 shadow-2xl">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800 pb-6 mb-6">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold tracking-wider uppercase mb-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        ONLINE MULTIPLAYER TERMINAL
+                    </div>
+                    <h1 class="text-3xl md:text-4xl font-black tracking-tight text-white">
+                        CYBER <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">WALL STREET</span>
+                    </h1>
+                    <p class="text-slate-400 text-sm mt-1">Строй монополию, торгуй акциями игроков и устраняй конкурентов в 2D-боях!</p>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+                    <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span id="cloud-status-text" class="text-xs font-medium text-slate-300">Подключение к сети...</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Левая колонка: Профиль и создание/вход -->
+                <div class="lg:col-span-6 flex flex-col gap-5">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">1. Ваш позывной / Никнейм</label>
+                        <input id="input-nickname" type="text" maxlength="16" placeholder="Например: Илон_Маск_77" 
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-xl px-4 py-3 text-white font-semibold outline-none transition">
+                    </div>
+
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-4">
+                        <div class="text-xs font-bold uppercase tracking-wider text-cyan-400">2. Создать новую корпоративную сессию</div>
+                        <div class="flex items-center justify-between gap-3">
+                            <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+                                <input id="chk-add-bots" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-500">
+                                <span>Добавить ИИ-конкурентов (Ботов)</span>
+                            </label>
+                        </div>
+                        <button id="btn-create-room" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-emerald-500/20 transition transform active:scale-98">
+                            + СОЗДАТЬ КОМНАТУ И НАЧАТЬ
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <div class="text-xs font-bold uppercase tracking-wider text-purple-400">3. Войти по коду комнаты друга</div>
+                        <div class="flex gap-2">
+                            <input id="input-room-code" type="text" maxlength="6" placeholder="КОД (напр. A7X9)" 
+                                class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-white font-mono-num uppercase font-bold outline-none">
+                            <button id="btn-join-code" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm transition">
+                                ВОЙТИ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Список открытых комнат -->
+                <div class="lg:col-span-6 flex flex-col bg-slate-950/80 rounded-xl border border-slate-800 p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Активные комнаты в сети</span>
+                        <span id="rooms-count-badge" class="text-xs font-mono-num px-2 py-0.5 rounded bg-slate-800 text-cyan-400">0 онлайн</span>
+                    </div>
+                    <div id="public-rooms-list" class="flex-1 space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
+                        <div class="text-center text-slate-500 text-sm py-12">
+                            Поиск активных серверов... Создайте свою комнату или подождите пару секунд!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ЭКРАН 2: ОСНОВНОЙ ИГРОВОЙ ТЕРМИНАЛ ==================== -->
+    <div id="game-screen" class="hidden flex-1 flex flex-col max-w-[1600px] w-full mx-auto p-2 sm:p-4 gap-3 sm:gap-4">
+        
+        <!-- ВЕРХНЯЯ ПАНЕЛЬ СТАТУСА -->
+        <header class="bg-[#0f1420]/95 backdrop-blur-md rounded-2xl neon-border-green px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">
+                    $
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="hud-nickname" class="font-extrabold text-white text-base sm:text-lg">Игрок</span>
+                        <span id="hud-company-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Стартап</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+                        <span>Комната:</span>
+                        <button id="btn-copy-room" title="Нажмите, чтобы скопировать код комнаты для друга" class="font-mono-num font-bold text-cyan-400 hover:text-cyan-300 bg-slate-900 px-2 py-0.5 rounded border border-slate-700 flex items-center gap-1.5 transition">
+                            <span id="hud-room-code">----</span>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ключевые финансовые метрики -->
+            <div class="flex flex-wrap items-center gap-3 sm:gap-6">
+                <div class="bg-slate-950/90 px-3.5 py-2 rounded-xl border border-slate-800">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Капитал (Кэш)</div>
+                    <div id="hud-balance" class="font-mono-num text-lg sm:text-2xl font-black text-emerald-400">$100.00</div>
+                </div>
+                <div class="bg-slate-950/90 px-3.5 py-2 rounded-xl border border-slate-800">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Пассивный доход</div>
+                    <div id="hud-income" class="font-mono-num text-sm sm:text-base font-bold text-cyan-400">+$0.00 / сек</div>
+                </div>
+                <div class="bg-slate-950/90 px-3.5 py-2 rounded-xl border border-slate-800">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Курс ваших акций</div>
+                    <div id="hud-my-stock" class="font-mono-num text-sm sm:text-base font-bold text-purple-400">$10.00</div>
+                </div>
+            </div>
+
+            <!-- Кнопки управления -->
+            <div class="flex items-center gap-2">
+                <button id="btn-toggle-sound" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 transition" title="Звуковые эффекты">
+                    🔊
+                </button>
+                <button id="btn-leave-room" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold transition">
+                    Выйти
+                </button>
+            </div>
+        </header>
+
+        <!-- НАВИГАЦИЯ ВКЛАДОК (Мобильная и десктопная) -->
+        <nav class="grid grid-cols-3 gap-2 bg-[#0f1420] p-1.5 rounded-2xl border border-slate-800">
+            <button data-tab="office" class="tab-btn active py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 bg-emerald-500 text-slate-950 shadow-md transition">
+                <span>💼</span> <span>Офис & Кликер</span>
+            </button>
+            <button data-tab="market" class="tab-btn py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/60 transition">
+                <span>📈</span> <span>Биржа Акций</span>
+            </button>
+            <button data-tab="arena" class="tab-btn py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 text-slate-400 hover:text-white hover:bg-slate-800/60 transition relative">
+                <span>🔫</span> <span>Бизнес-Разборки (2D)</span>
+                <span class="hidden sm:inline-block px-1.5 py-0.2 bg-rose-500 text-white text-[10px] rounded-full animate-pulse">ACTION</span>
+            </button>
+        </nav>
+
+        <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ (Сетка: Левая часть - активная вкладка, Правая - Игроки и Лента) -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            
+            <!-- ЦЕНТРАЛЬНАЯ ЗОНА (8 колонок на десктопе) -->
+            <main class="lg:col-span-8 flex flex-col gap-4">
+
+                <!-- ВКЛАДКА 1: ОФИС И КЛИКЕР -->
+                <section id="tab-office" class="tab-content grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <!-- Зона клика -->
+                    <div class="md:col-span-5 bg-[#0f1420] rounded-2xl neon-border-green p-6 flex flex-col items-center justify-between min-h-[380px] relative overflow-hidden">
+                        <div class="w-full flex justify-between items-center text-xs">
+                            <span class="text-slate-400 font-semibold">Сила клика: <strong id="stat-click-power" class="text-emerald-400 font-mono-num">$1.00</strong></span>
+                            <span id="combo-badge" class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-mono-num font-bold border border-amber-500/30">x1.0 КОМБО</span>
+                        </div>
+
+                        <!-- Полоса прогресса комбо -->
+                        <div class="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden mt-2">
+                            <div id="combo-bar" class="bg-gradient-to-r from-emerald-400 to-amber-400 h-full w-0 transition-all duration-100"></div>
+                        </div>
+
+                        <!-- Главная кнопка -->
+                        <div class="my-6 relative flex items-center justify-center">
+                            <button id="main-click-btn" class="click-btn-glow w-44 h-44 sm:w-52 sm:h-52 rounded-full flex flex-col items-center justify-center text-white cursor-pointer border-4 border-emerald-300/40 select-none">
+                                <span class="text-4xl sm:text-5xl mb-1 drop-shadow">💸</span>
+                                <span class="font-black text-base sm:text-lg tracking-wider uppercase drop-shadow">ЗАКЛЮЧИТЬ</span>
+                                <span class="font-bold text-xs text-emerald-100 uppercase tracking-widest">СДЕЛКУ</span>
+                            </button>
+                        </div>
+
+                        <div class="text-center text-xs text-slate-400">
+                            Кликайте быстро, чтобы разогнать <span class="text-amber-400 font-bold">Комбо-множитель до x3.0</span>!
+                        </div>
+                    </div>
+
+                    <!-- Магазин улучшений -->
+                    <div class="md:col-span-7 bg-[#0f1420] rounded-2xl neon-border-blue p-4 sm:p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="font-extrabold text-base sm:text-lg text-white flex items-center gap-2">
+                                <span>🏢</span> Развитие Бизнес-Империи
+                            </h2>
+                            <span class="text-xs text-slate-400">Повышает доход и курс акций</span>
+                        </div>
+                        <div id="upgrades-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                            <!-- Генерируется через JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ВКЛАДКА 2: БИРЖА АКЦИЙ -->
+                <section id="tab-market" class="tab-content hidden flex-col gap-4">
+                    <div class="bg-[#0f1420] rounded-2xl neon-border-blue p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="font-extrabold text-base sm:text-lg text-white flex items-center gap-2">
+                                    <span>📊</span> Терминал Фондовой Биржи (Real-Time)
+                                </h2>
+                                <p class="text-xs text-slate-400">Покупайте акции корпораций и других игроков в комнате. Дивиденды и спекуляции!</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-slate-400">Выбран тикер:</span>
+                                <span id="selected-ticker-label" class="font-mono-num font-bold text-sm px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">CYBER</span>
+                            </div>
+                        </div>
+
+                        <!-- График Canvas -->
+                        <div class="w-full h-56 sm:h-64 bg-slate-950 rounded-xl border border-slate-800 p-2 relative">
+                            <canvas id="stock-chart-canvas" class="w-full h-full"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Список акций для торговли -->
+                    <div class="bg-[#0f1420] rounded-2xl border border-slate-800 p-4 sm:p-5">
+                        <h3 class="font-bold text-sm uppercase tracking-wider text-slate-400 mb-3">Котировки компаний и игроков</h3>
+                        <div id="stocks-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <!-- Генерируется через JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ВКЛАДКА 3: 2D МИНИ-ИГРА (БИЗНЕС-РАЗБОРКИ) -->
+                <section id="tab-arena" class="tab-content hidden flex-col gap-3">
+                    <div class="bg-[#0f1420] rounded-2xl neon-border-red p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                            <div>
+                                <h2 class="font-extrabold text-base sm:text-lg text-white flex items-center gap-2">
+                                    <span>🔥</span> Устранение Конкурентов (2D Арена)
+                                </h2>
+                                <p class="text-xs text-slate-400">Уничтожайте рейдерских боссов и налоговых агентов! Весь лут идёт на ваш счёт в кликере.</p>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs">
+                                    <span class="text-slate-400">Добыча за рейд:</span>
+                                    <strong id="arena-loot" class="font-mono-num text-emerald-400 ml-1">$0</strong>
+                                </div>
+                                <button id="btn-start-arena" class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-400 hover:to-orange-400 text-white font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-rose-500/25 transition">
+                                    ▶ НАЧАТЬ РЕЙД
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Игровой Canvas -->
+                        <div class="relative w-full h-[360px] sm:h-[420px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                            <canvas id="arena-canvas" class="w-full h-full cursor-crosshair"></canvas>
+                            
+                            <!-- Оверлей старта/окончания боя -->
+                            <div id="arena-overlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+                                <div class="text-4xl mb-2">🕶️💼🔫</div>
+                                <h3 id="arena-overlay-title" class="text-xl sm:text-2xl font-black text-white mb-2">АГРЕССИВНОЕ ПОГЛОЩЕНИЕ</h3>
+                                <p id="arena-overlay-desc" class="text-sm text-slate-300 max-w-md mb-5">
+                                    Управление: <strong>WASD / Стрелки</strong> (или тап/перетаскивание на экране), прицел и стрельба — <strong>Мышь</strong>. Собирайте зелёные кейсы с наличкой!
+                                </p>
+                                <button id="btn-overlay-play" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm tracking-wide shadow-lg transition">
+                                    ВРЫВАТЬСЯ В ОФИС КОНКУРЕНТОВ
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Мобильные кнопки управления для тачскринов -->
+                        <div class="mt-3 flex sm:hidden items-center justify-between text-xs text-slate-400 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800">
+                            <span>📱 На смартфоне: ведите пальцем по арене — персонаж двигается и сам стреляет в ближайшего врага!</span>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+
+            <!-- ПРАВАЯ ПАНЕЛЬ: ИГРОКИ В КОМНАТЕ, САБОТАЖ И ЛЕНТА СОБЫТИЙ (4 колонки) -->
+            <aside class="lg:col-span-4 flex flex-col gap-4">
+                
+                <!-- Таблица лидеров / Игроки в комнате -->
+                <div class="bg-[#0f1420] rounded-2xl border border-slate-800 p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-extrabold text-sm uppercase tracking-wider text-white flex items-center gap-2">
+                            <span>🏆</span> Игроки в комнате
+                        </h3>
+                        <span id="room-players-count" class="text-xs font-mono-num text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">1/8</span>
+                    </div>
+                    <div id="players-leaderboard" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
+                        <!-- Генерируется через JS -->
+                    </div>
+                </div>
+
+                <!-- Живой чат и лента биржевых событий -->
+                <div class="bg-[#0f1420] rounded-2xl border border-slate-800 p-4 flex flex-col h-[310px]">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-extrabold text-sm uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+                            <span>📡</span> Лента событий & Чат
+                        </h3>
+                    </div>
+                    <div id="event-feed" class="flex-1 bg-slate-950/80 rounded-xl border border-slate-800/80 p-3 overflow-y-auto space-y-2 text-xs">
+                        <!-- Сообщения -->
+                    </div>
+                    <form id="chat-form" class="mt-2.5 flex gap-2">
+                        <input id="chat-input" type="text" maxlength="80" placeholder="Написать в чат комнаты..." 
+                            class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs transition">
+                            ➤
+                        </button>
+                    </form>
+                </div>
+
+            </aside>
+        </div>
+    </div>
+
+    <!-- ==================== FIREBASE & ИГРОВАЯ ЛОГИКА ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- ИНИЦИАЛИЗАЦИЯ FIREBASE ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'cyber-wall-street-default';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isCloudReady = false;
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                    isCloudReady = true;
+                    updateCloudStatus(true, "Облачная сеть активна");
+                    listenPublicRooms();
+                } else {
+                    updateCloudStatus(false, "Локальный режим (без облака)");
+                }
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                updateCloudStatus(false, "Офлайн-режим (сеть недоступна)");
+            }
+        }
+
+        function updateCloudStatus(online, text) {
+            const dot = document.getElementById('cloud-status-dot');
+            const label = document.getElementById('cloud-status-text');
+            if (dot && label) {
+                dot.className = `w-2.5 h-2.5 rounded-full ${online ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-amber-400'}`;
+                label.textContent = text;
+            }
+        }
+
+        // --- ЗВУКОВОЙ СИНТЕЗАТОР (WEB AUDIO API) ---
+        class SoundFX {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+            }
+            playTone(freq, type, duration, vol = 0.1, slideFreq = null) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if (slideFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+            click(combo = 1) {
+                this.playTone(420 + combo * 90, 'sine', 0.08, 0.12, 700 + combo * 100);
+            }
+            buy() {
+                this.playTone(520, 'triangle', 0.12, 0.15, 880);
+            }
+            sell() {
+                this.playTone(880, 'sine', 0.14, 0.15, 1180);
+            }
+            shoot() {
+                this.playTone(320, 'sawtooth', 0.07, 0.08, 90);
+            }
+            hit() {
+                this.playTone(150, 'square', 0.1, 0.12, 50);
+            }
+            loot() {
+                this.playTone(660, 'sine', 0.15, 0.15, 1320);
+            }
+            sabotage() {
+                this.playTone(180, 'sawtooth', 0.35, 0.18, 65);
+            }
+        }
+        const sfx = new SoundFX();
+
+        // --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
+        function formatMoney(num) {
+            if (num >= 1e9) return '$' + (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return '$' + (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return '$' + (num / 1e3).toFixed(2) + 'K';
+            return '$' + num.toFixed(2);
+        }
+
+        function showToast(title, message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'border-cyan-500/40 bg-slate-900/95 text-cyan-300',
+                success: 'border-emerald-500/40 bg-slate-900/95 text-emerald-300',
+                danger: 'border-rose-500/50 bg-rose-950/95 text-rose-200',
+                warn: 'border-amber-500/40 bg-slate-900/95 text-amber-300'
+            };
+            toast.className = `pointer-events-auto p-3.5 rounded-xl border shadow-xl backdrop-blur-md transition-all duration-300 transform translate-x-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <div class="font-extrabold text-xs uppercase tracking-wider">${title}</div>
+                <div class="text-xs text-slate-200 mt-0.5">${message}</div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function spawnFloatingNumber(x, y, text, color = '#00ff9d') {
+            const el = document.createElement('div');
+            el.className = 'floating-text text-base sm:text-lg';
+            el.style.left = `${x - 25}px`;
+            el.style.top = `${y - 20}px`;
+            el.style.color = color;
+            el.textContent = text;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 850);
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let res = '';
+            for (let i = 0; i < 5; i++) res += chars[Math.floor(Math.random() * chars.length)];
+            return res;
+        }
+
+        // --- СОСТОЯНИЕ ИГРЫ ---
+        const UPGRADES_CONFIG = [
+            { id: 'intern', name: 'Стажёр-аналитик', icon: '☕', desc: 'Кофе и таблицы Excel', baseCost: 15, clickBonus: 0.5, passiveBonus: 1, count: 0 },
+            { id: 'office', name: 'Коворкинг-офис', icon: '🏢', desc: 'Команда молодых брокеров', baseCost: 100, clickBonus: 2, passiveBonus: 6, count: 0 },
+            { id: 'it_dept', name: 'IT-Отдел & Алготрейдинг', icon: '💻', desc: 'Высокочастотные роботы', baseCost: 650, clickBonus: 10, passiveBonus: 32, count: 0 },
+            { id: 'corp', name: 'Холдинг-Корпорация', icon: '🏛️', desc: 'Слияния и поглощения', baseCost: 3500, clickBonus: 45, passiveBonus: 160, count: 0 },
+            { id: 'monopoly', name: 'Глобальная Монополия', icon: '🌐', desc: 'Полный контроль над рынком', baseCost: 18000, clickBonus: 220, passiveBonus: 850, count: 0 }
+        ];
+
+        const COMPANY_TITLES = [
+            { minIncome: 0, title: 'Гаражный Стартап' },
+            { minIncome: 10, title: 'Малый Бизнес' },
+            { minIncome: 60, title: 'Венчурный Фонд' },
+            { minIncome: 300, title: 'IT-Гигант' },
+            { minIncome: 1200, title: 'Транснациональная Корпорация' },
+            { minIncome: 5000, title: 'Теневое Правительство' }
+        ];
+
+        const gameState = {
+            playerId: null,
+            nickname: '',
+            roomCode: null,
+            isHost: false,
+            balance: 100,
+            clickPower: 1,
+            passiveIncome: 0,
+            combo: 1.0,
+            comboTimer: 0,
+            myStockPrice: 10.0,
+            status: 'Кликает 💸',
+            upgrades: JSON.parse(JSON.stringify(UPGRADES_CONFIG)),
+            portfolio: {}, // { ticker: sharesCount }
+            stocks: {
+                'CYBER': { ticker: 'CYBER', name: 'CyberCore Tech', price: 45.0, history: [40, 42, 41, 44, 45], color: '#00ff9d', isPlayer: false },
+                'NEURO': { ticker: 'NEURO', name: 'NeuroBank AI', price: 120.0, history: [115, 118, 122, 119, 120], color: '#00d2ff', isPlayer: false },
+                'SYNTH': { ticker: 'SYNTH', name: 'SynthOil Corp', price: 28.0, history: [31, 30, 29, 27, 28], color: '#f59e0b', isPlayer: false }
+            },
+            selectedTicker: 'CYBER',
+            players: {}, // Все игроки в комнате (включая ботов и сетевых)
+            lastSabotageCheck: Date.now()
+        };
+
+        let unsubPlayers = null;
+        let unsubEvents = null;
+        let unsubRooms = null;
+        let syncInterval = null;
+
+        // --- ЛОББИ И КОМНАТЫ (FIRESTORE + ЛОКАЛЬНЫЙ ФОЛБЭК) ---
+        function listenPublicRooms() {
+            if (!isCloudReady || !db) return;
+            const roomsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms');
+            unsubRooms = onSnapshot(roomsCol, (snapshot) => {
+                const listEl = document.getElementById('public-rooms-list');
+                const badgeEl = document.getElementById('rooms-count-badge');
+                const rooms = [];
+                snapshot.forEach(d => {
+                    const data = d.data();
+                    // Фильтруем свежие комнаты (активные за последние 2 часа)
+                    if (data && data.code && (Date.now() - (data.updatedAt || 0) < 7200000)) {
+                        rooms.push(data);
+                    }
+                });
+                badgeEl.textContent = `${rooms.length} онлайн`;
+                if (rooms.length === 0) {
+                    listEl.innerHTML = `<div class="text-center text-slate-500 text-sm py-10">Открытых комнат пока нет. Создайте первую и позовите друга!</div>`;
+                    return;
+                }
+                listEl.innerHTML = rooms.map(r => `
+                    <div class="flex items-center justify-between bg-slate-900/90 hover:bg-slate-800/90 p-3 rounded-xl border border-slate-800 transition">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono-num font-black text-cyan-400 text-sm">#${r.code}</span>
+                                <span class="text-xs font-bold text-white">Хост: ${escapeHtml(r.hostName || 'Неизвестен')}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Нажмите, чтобы присоединиться к торгам</div>
+                        </div>
+                        <button onclick="window.joinRoomByCode('${r.code}')" class="px-3.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/40 font-extrabold text-xs transition">
+                            Войти →
+                        </button>
+                    </div>
+                `).join('');
+            }, (err) => console.error("Rooms snapshot error:", err));
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        async function enterRoom(code, isHost, withBots = false) {
+            const nickInput = document.getElementById('input-nickname').value.trim();
+            const nickname = nickInput || `Брокер_${Math.floor(100 + Math.random() * 899)}`;
+            
+            gameState.nickname = nickname;
+            gameState.roomCode = code.toUpperCase();
+            gameState.isHost = isHost;
+            gameState.playerId = currentUser ? currentUser.uid : ('local_' + Math.random().toString(36).slice(2, 9));
+
+            // Переключаем экран
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('hud-nickname').textContent = nickname;
+            document.getElementById('hud-room-code').textContent = gameState.roomCode;
+
+            // Добавляем себя в список игроков
+            gameState.players[gameState.playerId] = {
+                id: gameState.playerId,
+                nickname: nickname,
+                balance: gameState.balance,
+                passiveIncome: 0,
+                stockPrice: gameState.myStockPrice,
+                status: 'Кликает 💸',
+                isBot: false,
+                updatedAt: Date.now()
+            };
+
+            // Если включены боты (или хост создал комнату с ботами)
+            if (withBots) {
+                const botNames = ['Волк_УоллСтрит', 'КриптоКит_99', 'Акула_Бизнеса'];
+                botNames.forEach((bName, idx) => {
+                    const bId = `bot_${idx + 1}`;
+                    gameState.players[bId] = {
+                        id: bId,
+                        nickname: bName,
+                        balance: 150 + idx * 120,
+                        passiveIncome: 3 + idx * 4,
+                        stockPrice: 12 + idx * 5,
+                        status: 'Торгует 📈',
+                        isBot: true,
+                        updatedAt: Date.now()
+                    };
+                });
+            }
+
+            // Облачная синхронизация комнаты
+            if (isCloudReady && db && currentUser) {
+                try {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', gameState.roomCode);
+                    if (isHost) {
+                        await setDoc(roomRef, {
+                            code: gameState.roomCode,
+                            hostId: gameState.playerId,
+                            hostName: nickname,
+                            createdAt: Date.now(),
+                            updatedAt: Date.now()
+                        });
+                    } else {
+                        await setDoc(roomRef, { updatedAt: Date.now() }, { merge: true });
+                    }
+
+                    // Записываем свой профиль игрока в коллекцию комнаты
+                    await syncMyPlayerToCloud();
+                    subscribeToRoomData();
+                    await postRoomEvent(`🚀 ${nickname} вошёл в торговый терминал!`);
+                } catch (e) {
+                    console.error("Error entering cloud room:", e);
+                    showToast("Сеть", "Работаем в локальном режиме комнаты", "warn");
+                }
+            } else {
+                addLocalEvent(`🚀 Вы вошли в комнату #${gameState.roomCode}`);
+            }
+
+            renderUpgrades();
+            syncPlayerStocks();
+            renderStocksList();
+            renderLeaderboard();
+            updateHUD();
+            startMainLoops();
+            showToast("Добро пожаловать!", `Вы в комнате #${gameState.roomCode}. Поделитесь кодом с другом!`, "success");
+        }
+
+        window.joinRoomByCode = function(code) {
+            enterRoom(code, false, false);
+        };
+
+        async function syncMyPlayerToCloud() {
+            if (!isCloudReady || !db || !currentUser || !gameState.roomCode) return;
+            try {
+                const playerDocRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${gameState.roomCode}_players`, gameState.playerId);
+                await setDoc(playerDocRef, {
+                    id: gameState.playerId,
+                    nickname: gameState.nickname,
+                    balance: Math.round(gameState.balance * 100) / 100,
+                    passiveIncome: Math.round(gameState.passiveIncome * 100) / 100,
+                    stockPrice: Math.round(gameState.myStockPrice * 100) / 100,
+                    status: gameState.status,
+                    isBot: false,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {
+                console.warn("Sync warning:", e);
+            }
+        }
+
+        function subscribeToRoomData() {
+            if (!isCloudReady || !db || !gameState.roomCode) return;
+
+            // Слушаем игроков в комнате
+            const playersCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${gameState.roomCode}_players`);
+            unsubPlayers = onSnapshot(playersCol, (snap) => {
+                snap.forEach(docSnap => {
+                    const p = docSnap.data();
+                    if (!p || !p.id) return;
+                    // Не перезаписываем локальный баланс самого себя, но обновляем остальных
+                    if (p.id !== gameState.playerId) {
+                        // Проверяем, не прилетел ли саботаж нам
+                        if (p.sabotageTarget === gameState.playerId && p.sabotageTime && p.sabotageTime > gameState.lastSabotageCheck) {
+                            gameState.lastSabotageCheck = p.sabotageTime;
+                            const loss = Math.min(gameState.balance * 0.15, 500);
+                            gameState.balance = Math.max(0, gameState.balance - loss);
+                            gameState.myStockPrice = Math.max(2, gameState.myStockPrice * 0.85);
+                            sfx.sabotage();
+                            showToast("⚠️ НАЛОГОВАЯ ПРОВЕРКА!", `${p.nickname} заказал на вас рейд! Потеряно ${formatMoney(loss)}`, "danger");
+                        }
+                        gameState.players[p.id] = p;
+                    }
+                });
+                syncPlayerStocks();
+                renderLeaderboard();
+            }, (err) => console.error("Players listener error:", err));
+
+            // Слушаем события и чат комнаты
+            const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${gameState.roomCode}_events`);
+            unsubEvents = onSnapshot(eventsCol, (snap) => {
+                const items = [];
+                snap.forEach(d => items.push(d.data()));
+                items.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                const recent = items.slice(-35);
+                const feedEl = document.getElementById('event-feed');
+                feedEl.innerHTML = recent.map(ev => {
+                    const timeStr = new Date(ev.ts || Date.now()).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                    if (ev.type === 'chat') {
+                        return `<div><span class="text-slate-500">[${timeStr}]</span> <strong class="text-cyan-400">${escapeHtml(ev.sender)}:</strong> <span class="text-slate-200">${escapeHtml(ev.text)}</span></div>`;
+                    }
+                    return `<div class="text-emerald-300/90 bg-emerald-950/30 px-2 py-1 rounded border border-emerald-500/15"><span class="text-slate-500">[${timeStr}]</span> ${escapeHtml(ev.text)}</div>`;
+                }).join('');
+                feedEl.scrollTop = feedEl.scrollHeight;
+            }, (err) => console.error("Events listener error:", err));
+        }
+
+        async function postRoomEvent(text, type = 'event', sender = '') {
+            if (isCloudReady && db && currentUser && gameState.roomCode) {
+                try {
+                    const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', `room_${gameState.roomCode}_events`);
+                    await addDoc(eventsCol, {
+                        text,
+                        type,
+                        sender,
+                        ts: Date.now()
+                    });
+                } catch (e) {
+                    addLocalEvent(text, type, sender);
+                }
+            } else {
+                addLocalEvent(text, type, sender);
+            }
+        }
+
+        function addLocalEvent(text, type = 'event', sender = '') {
+            const feedEl = document.getElementById('event-feed');
+            const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            const div = document.createElement('div');
+            if (type === 'chat') {
+                div.innerHTML = `<span class="text-slate-500">[${timeStr}]</span> <strong class="text-cyan-400">${escapeHtml(sender)}:</strong> <span class="text-slate-200">${escapeHtml(text)}</span>`;
+            } else {
+                div.className = 'text-emerald-300/90 bg-emerald-950/30 px-2 py-1 rounded border border-emerald-500/15';
+                div.innerHTML = `<span class="text-slate-500">[${timeStr}]</span> ${escapeHtml(text)}`;
+            }
+            feedEl.appendChild(div);
+            feedEl.scrollTop = feedEl.scrollHeight;
+        }
+
+        // --- МЕХАНИКА КЛИКЕРА И УЛУЧШЕНИЙ ---
+        function handleMainClick(e) {
+            const gain = gameState.clickPower * gameState.combo;
+            gameState.balance += gain;
+            gameState.combo = Math.min(3.0, +(gameState.combo + 0.08).toFixed(2));
+            gameState.comboTimer = 100;
+            gameState.myStockPrice += 0.015;
+
+            sfx.click(gameState.combo);
+
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = e.clientX || (rect.left + rect.width / 2);
+            const y = e.clientY || (rect.top + rect.height / 2);
+            spawnFloatingNumber(x, y, `+${formatMoney(gain)}`, gameState.combo >= 2.5 ? '#fbbf24' : '#00ff9d');
+
+            updateHUD();
+        }
+
+        function getUpgradeCost(upg) {
+            return Math.floor(upg.baseCost * Math.pow(1.42, upg.count));
+        }
+
+        window.buyUpgrade = function(id) {
+            const upg = gameState.upgrades.find(u => u.id === id);
+            if (!upg) return;
+            const cost = getUpgradeCost(upg);
+            if (gameState.balance < cost) {
+                showToast("Недостаточно средств", `Нужно ${formatMoney(cost)} для покупки «${upg.name}»`, "warn");
+                return;
+            }
+            gameState.balance -= cost;
+            upg.count++;
+            gameState.clickPower += upg.clickBonus;
+            gameState.passiveIncome += upg.passiveBonus;
+            gameState.myStockPrice += upg.passiveBonus * 0.45;
+
+            sfx.buy();
+            renderUpgrades();
+            updateHUD();
+            syncMyPlayerToCloud();
+        };
+
+        function renderUpgrades() {
+            const container = document.getElementById('upgrades-list');
+            container.innerHTML = gameState.upgrades.map(u => {
+                const cost = getUpgradeCost(u);
+                const canAfford = gameState.balance >= cost;
+                return `
+                    <div class="flex items-center justify-between bg-slate-950/90 p-3 rounded-xl border ${canAfford ? 'border-slate-700 hover:border-emerald-500/50' : 'border-slate-800/60 opacity-75'} transition">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-2xl">
+                                ${u.icon}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-sm text-white">${u.name}</span>
+                                    <span class="font-mono-num text-xs px-1.5 py-0.5 rounded bg-slate-800 text-cyan-400">Ур. ${u.count}</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400">${u.desc}</div>
+                                <div class="text-[11px] font-mono-num text-emerald-400 mt-0.5">+${formatMoney(u.passiveBonus)}/сек • +${formatMoney(u.clickBonus)} клик</div>
+                            </div>
+                        </div>
+                        <button onclick="window.buyUpgrade('${u.id}')" 
+                            class="px-3.5 py-2.5 rounded-xl font-mono-num font-extrabold text-xs transition ${canAfford ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                            ${formatMoney(cost)}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- ФОНДОВАЯ БИРЖА И АКЦИИ ИГРОКОВ ---
+        function syncPlayerStocks() {
+            // Добавляем/обновляем акции всех игроков в комнате (кроме самого себя, или включая всех для спекуляций)
+            Object.values(gameState.players).forEach(p => {
+                if (p.id === gameState.playerId) return; // Свои акции качаются делом!
+                const ticker = 'PLR_' + p.nickname.slice(0, 6).toUpperCase();
+                if (!gameState.stocks[ticker]) {
+                    gameState.stocks[ticker] = {
+                        ticker,
+                        name: `Акции: ${p.nickname}`,
+                        price: p.stockPrice || 10,
+                        history: [p.stockPrice || 10, p.stockPrice || 10],
+                        color: p.isBot ? '#a855f7' : '#ff2a5f',
+                        isPlayer: true,
+                        playerId: p.id
+                    };
+                } else {
+                    gameState.stocks[ticker].price = p.stockPrice || gameState.stocks[ticker].price;
+                }
+            });
+        }
+
+        function tickStockMarket() {
+            Object.values(gameState.stocks).forEach(st => {
+                if (!st.isPlayer) {
+                    const volatility = 0.045;
+                    const changePercent = (Math.random() - 0.485) * volatility;
+                    st.price = Math.max(2.5, +(st.price * (1 + changePercent)).toFixed(2));
+                } else if (st.playerId && gameState.players[st.playerId]) {
+                    st.price = +(gameState.players[st.playerId].stockPrice || st.price).toFixed(2);
+                }
+                st.history.push(st.price);
+                if (st.history.length > 35) st.history.shift();
+            });
+
+            if (!document.getElementById('tab-market').classList.contains('hidden')) {
+                renderStocksList();
+                drawStockChart();
+            }
+        }
+
+        window.selectTicker = function(ticker) {
+            gameState.selectedTicker = ticker;
+            document.getElementById('selected-ticker-label').textContent = ticker;
+            renderStocksList();
+            drawStockChart();
+        };
+
+        window.tradeStock = function(ticker, action) {
+            const st = gameState.stocks[ticker];
+            if (!st) return;
+            const owned = gameState.portfolio[ticker] || 0;
+
+            if (action === 'buy') {
+                if (gameState.balance < st.price) {
+                    showToast("Биржа", `Недостаточно кэша для покупки ${ticker} (${formatMoney(st.price)})`, "warn");
+                    return;
+                }
+                gameState.balance -= st.price;
+                gameState.portfolio[ticker] = owned + 1;
+                st.price = +(st.price * 1.015).toFixed(2); // Покупка толкает цену вверх
+                sfx.buy();
+            } else if (action === 'sell') {
+                if (owned <= 0) {
+                    showToast("Биржа", `У вас нет акций ${ticker} для продажи`, "warn");
+                    return;
+                }
+                gameState.balance += st.price;
+                gameState.portfolio[ticker] = owned - 1;
+                st.price = Math.max(1.5, +(st.price * 0.985).toFixed(2));
+                sfx.sell();
+            }
+            updateHUD();
+            renderStocksList();
+            drawStockChart();
+        };
+
+        function renderStocksList() {
+            const container = document.getElementById('stocks-list');
+            container.innerHTML = Object.values(gameState.stocks).map(st => {
+                const owned = gameState.portfolio[st.ticker] || 0;
+                const prev = st.history.length > 1 ? st.history[st.history.length - 2] : st.price;
+                const diff = st.price - prev;
+                const diffPct = prev > 0 ? ((diff / prev) * 100).toFixed(1) : '0.0';
+                const isUp = diff >= 0;
+                const isSelected = gameState.selectedTicker === st.ticker;
+
+                return `
+                    <div onclick="window.selectTicker('${st.ticker}')" class="cursor-pointer bg-slate-950/90 p-3.5 rounded-xl border ${isSelected ? 'border-cyan-400 shadow-[0_0_12px_rgba(0,210,255,0.2)]' : 'border-slate-800 hover:border-slate-700'} transition">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono-num font-black text-sm text-white">${st.ticker}</span>
+                                    ${st.isPlayer ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">ИГРОК</span>' : ''}
+                                </div>
+                                <div class="text-xs text-slate-400">${escapeHtml(st.name)}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-mono-num font-black text-base text-white">${formatMoney(st.price)}</div>
+                                <div class="font-mono-num text-xs font-bold ${isUp ? 'text-emerald-400' : 'text-rose-400'}">
+                                    ${isUp ? '▲' : '▼'} ${Math.abs(diffPct)}%
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-800/80" onclick="event.stopPropagation()">
+                            <span class="text-xs text-slate-400">Портфель: <strong class="font-mono-num text-cyan-300">${owned} шт.</strong></span>
+                            <div class="flex gap-1.5">
+                                <button onclick="window.tradeStock('${st.ticker}', 'buy')" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/40 font-extrabold text-xs transition">
+                                    Купить
+                                </button>
+                                <button onclick="window.tradeStock('${st.ticker}', 'sell')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 font-extrabold text-xs transition">
+                                    Продать
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function drawStockChart() {
+            const canvas = document.getElementById('stock-chart-canvas');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width - 16;
+            canvas.height = rect.height - 16;
+
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const st = gameState.stocks[gameState.selectedTicker] || Object.values(gameState.stocks)[0];
+            if (!st || st.history.length < 2) return;
+
+            const data = st.history;
+            const min = Math.min(...data) * 0.95;
+            const max = Math.max(...data) * 1.05;
+            const range = Math.max(1, max - min);
+
+            // Сетка
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i <= 4; i++) {
+                const y = (h / 5) * i;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Линия графика
+            ctx.beginPath();
+            data.forEach((val, idx) => {
+                const x = (idx / (data.length - 1)) * (w - 40) + 10;
+                const y = h - 20 - ((val - min) / range) * (h - 40);
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = st.color || '#00ff9d';
+            ctx.lineWidth = 3;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // Градиентная заливка под графиком
+            ctx.lineTo(w - 30, h - 10);
+            ctx.lineTo(10, h - 10);
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, 'rgba(0, 255, 157, 0.22)');
+            grad.addColorStop(1, 'rgba(0, 255, 157, 0.0)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // Текущая цена справа
+            const lastVal = data[data.length - 1];
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px "JetBrains Mono", monospace';
+            ctx.fillText(`${st.ticker}: ${formatMoney(lastVal)}`, 14, 20);
+        }
+
+        // --- ЛИДЕРБОРД И САБОТАЖ КОНКУРЕНТОВ ---
+        window.sabotagePlayer = async function(targetId) {
+            const target = gameState.players[targetId];
+            if (!target || targetId === gameState.playerId) return;
+            const cost = 250;
+            if (gameState.balance < cost) {
+                showToast("Саботаж", `Налоговый рейд стоит ${formatMoney(cost)}!`, "warn");
+                return;
+            }
+            gameState.balance -= cost;
+            sfx.sabotage();
+            updateHUD();
+
+            if (target.isBot) {
+                target.balance = Math.max(0, target.balance * 0.8);
+                target.stockPrice = Math.max(3, target.stockPrice * 0.85);
+                showToast("Успешный рейд!", `Вы обрушили акции бота ${target.nickname}!`, "success");
+                addLocalEvent(`🕵️ ${gameState.nickname} наслал налоговую на ${target.nickname}!`);
+                renderLeaderboard();
+            } else if (isCloudReady && db && currentUser) {
+                try {
+                    const myRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${gameState.roomCode}_players`, gameState.playerId);
+                    await updateDoc(myRef, {
+                        sabotageTarget: targetId,
+                        sabotageTime: Date.now()
+                    });
+                    await postRoomEvent(`🕵️ ${gameState.nickname} заказал налоговую проверку против ${target.nickname}!`);
+                    showToast("Удар нанесён!", `Проверка отправлена игроку ${target.nickname}`, "success");
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+        };
+
+        function renderLeaderboard() {
+            // Обновляем свои данные в общем словаре
+            gameState.players[gameState.playerId] = {
+                ...gameState.players[gameState.playerId],
+                id: gameState.playerId,
+                nickname: gameState.nickname,
+                balance: gameState.balance,
+                passiveIncome: gameState.passiveIncome,
+                stockPrice: gameState.myStockPrice,
+                status: gameState.status
+            };
+
+            const list = Object.values(gameState.players).sort((a, b) => (b.balance || 0) - (a.balance || 0));
+            document.getElementById('room-players-count').textContent = `${list.length} в игре`;
+
+            const container = document.getElementById('players-leaderboard');
+            container.innerHTML = list.map((p, idx) => {
+                const isMe = p.id === gameState.playerId;
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                return `
+                    <div class="bg-slate-950/90 p-3 rounded-xl border ${isMe ? 'border-emerald-500/40' : 'border-slate-800'} flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold">${medal}</span>
+                                <span class="font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(p.nickname)}</span>
+                                ${p.isBot ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">БОТ</span>' : ''}
+                                ${isMe ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300">ВЫ</span>' : ''}
+                            </div>
+                            <div class="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                                <span class="font-mono-num text-emerald-400 font-bold">${formatMoney(p.balance || 0)}</span>
+                                <span>•</span>
+                                <span class="truncate">${escapeHtml(p.status || 'В игре')}</span>
+                            </div>
+                        </div>
+                        ${!isMe ? `
+                            <button onclick="window.sabotagePlayer('${p.id}')" title="Наслать налоговую проверку ($250)" 
+                                class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/30 text-[11px] font-bold transition">
+                                💣 Рейд $250
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- 2D МИНИ-ИГРА: УСТРАНЕНИЕ КОНКУРЕНТОВ ---
+        const arena = {
+            active: false,
+            canvas: null,
+            ctx: null,
+            player: { x: 200, y: 200, r: 16, hp: 100, maxHp: 100, speed: 3.6 },
+            mouse: { x: 300, y: 200, down: false },
+            keys: {},
+            bullets: [],
+            enemies: [],
+            loots: [],
+            particles: [],
+            lootCollected: 0,
+            wave: 1,
+            spawnTimer: 0,
+            shootCooldown: 0,
+            animId: null
+        };
+
+        function initArena() {
+            arena.canvas = document.getElementById('arena-canvas');
+            arena.ctx = arena.canvas.getContext('2d');
+
+            window.addEventListener('keydown', e => arena.keys[e.code] = true);
+            window.addEventListener('keyup', e => arena.keys[e.code] = false);
+
+            arena.canvas.addEventListener('mousemove', e => {
+                const rect = arena.canvas.getBoundingClientRect();
+                arena.mouse.x = e.clientX - rect.left;
+                arena.mouse.y = e.clientY - rect.top;
+            });
+            arena.canvas.addEventListener('mousedown', () => arena.mouse.down = true);
+            window.addEventListener('mouseup', () => arena.mouse.down = false);
+
+            // Тач-управление для мобильных устройств
+            arena.canvas.addEventListener('touchmove', e => {
+                e.preventDefault();
+                const rect = arena.canvas.getBoundingClientRect();
+                const t = e.touches[0];
+                const tx = t.clientX - rect.left;
+                const ty = t.clientY - rect.top;
+                // Плавно двигаем игрока к пальцу
+                arena.player.x += (tx - arena.player.x) * 0.15;
+                arena.player.y += (ty - arena.player.y) * 0.15;
+                arena.mouse.down = true;
+            }, { passive: false });
+            arena.canvas.addEventListener('touchend', () => arena.mouse.down = false);
+        }
+
+        function startArenaRaid() {
+            const rect = arena.canvas.parentElement.getBoundingClientRect();
+            arena.canvas.width = rect.width;
+            arena.canvas.height = rect.height;
+
+            arena.active = true;
+            arena.player.x = arena.canvas.width / 2;
+            arena.player.y = arena.canvas.height / 2;
+            arena.player.hp = 100;
+            arena.bullets = [];
+            arena.enemies = [];
+            arena.loots = [];
+            arena.particles = [];
+            arena.lootCollected = 0;
+            arena.wave = 1;
+
+            document.getElementById('arena-loot').textContent = '$0';
+            document.getElementById('arena-overlay').classList.add('hidden');
+            gameState.status = 'В бою с конкурентами 🔫';
+            syncMyPlayerToCloud();
+
+            if (arena.animId) cancelAnimationFrame(arena.animId);
+            arenaLoop();
+        }
+
+        function endArenaRaid() {
+            arena.active = false;
+            const reward = arena.lootCollected;
+            gameState.balance += reward;
+            gameState.myStockPrice += reward * 0.02;
+            gameState.status = 'Кликает 💸';
+
+            updateHUD();
+            syncMyPlayerToCloud();
+
+            const overlay = document.getElementById('arena-overlay');
+            document.getElementById('arena-overlay-title').textContent = 'РЕЙД ЗАВЕРШЁН!';
+            document.getElementById('arena-overlay-desc').innerHTML = `Вы отбились от конкурентов и вынесли <strong class="text-emerald-400 text-lg">${formatMoney(reward)}</strong> на свой основной счёт!`;
+            document.getElementById('btn-overlay-play').textContent = 'ПОВТОРИТЬ ЗАЧИСТКУ';
+            overlay.classList.remove('hidden');
+
+            if (reward > 0) {
+                postRoomEvent(`🔫 ${gameState.nickname} зачистил офис конкурентов и добыл ${formatMoney(reward)}!`);
+            }
+        }
+
+        function arenaLoop() {
+            if (!arena.active) return;
+            const ctx = arena.ctx;
+            const w = arena.canvas.width;
+            const h = arena.canvas.height;
+
+            // Фон арены (офисный паркет в кибер-стиле)
+            ctx.fillStyle = '#070b14';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(0, 210, 255, 0.06)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+            for (let y = 0; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+            // Движение игрока с клавиатуры
+            let dx = 0, dy = 0;
+            if (arena.keys['KeyW'] || arena.keys['ArrowUp']) dy -= 1;
+            if (arena.keys['KeyS'] || arena.keys['ArrowDown']) dy += 1;
+            if (arena.keys['KeyA'] || arena.keys['ArrowLeft']) dx -= 1;
+            if (arena.keys['KeyD'] || arena.keys['ArrowRight']) dx += 1;
+            if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+
+            arena.player.x = Math.max(20, Math.min(w - 20, arena.player.x + dx * arena.player.speed));
+            arena.player.y = Math.max(20, Math.min(h - 20, arena.player.y + dy * arena.player.speed));
+
+            // Стрельба
+            if (arena.shootCooldown > 0) arena.shootCooldown--;
+            if (arena.mouse.down && arena.shootCooldown <= 0) {
+                let targetX = arena.mouse.x;
+                let targetY = arena.mouse.y;
+
+                // Автонаведение на ближайшего врага для мобильных устройств
+                if ('ontouchstart' in window && arena.enemies.length > 0) {
+                    let nearest = arena.enemies[0];
+                    let minDist = Infinity;
+                    arena.enemies.forEach(en => {
+                        const d = Math.hypot(en.x - arena.player.x, en.y - arena.player.y);
+                        if (d < minDist) { minDist = d; nearest = en; }
+                    });
+                    targetX = nearest.x;
+                    targetY = nearest.y;
+                }
+
+                const angle = Math.atan2(targetY - arena.player.y, targetX - arena.player.x);
+                arena.bullets.push({
+                    x: arena.player.x,
+                    y: arena.player.y,
+                    vx: Math.cos(angle) * 9,
+                    vy: Math.sin(angle) * 9,
+                    r: 4
+                });
+                arena.shootCooldown = 10;
+                sfx.shoot();
+            }
+
+            // Спавн конкурентов
+            arena.spawnTimer++;
+            const spawnRate = Math.max(30, 85 - arena.wave * 6);
+            if (arena.spawnTimer >= spawnRate) {
+                arena.spawnTimer = 0;
+                const side = Math.floor(Math.random() * 4);
+                let ex = 0, ey = 0;
+                if (side === 0) { ex = Math.random() * w; ey = -20; }
+                else if (side === 1) { ex = w + 20; ey = Math.random() * h; }
+                else if (side === 2) { ex = Math.random() * w; ey = h + 20; }
+                else { ex = -20; ey = Math.random() * h; }
+
+                const isBoss = Math.random() < 0.15;
+                arena.enemies.push({
+                    x: ex, y: ey,
+                    r: isBoss ? 22 : 14,
+                    hp: isBoss ? 60 + arena.wave * 15 : 20 + arena.wave * 5,
+                    speed: isBoss ? 1.1 : 1.7 + Math.random() * 0.6,
+                    reward: isBoss ? 150 + arena.wave * 40 : 35 + arena.wave * 10,
+                    isBoss,
+                    label: isBoss ? 'БОСС' : 'АГЕНТ'
+                });
+            }
+
+            // Обновление пуль
+            for (let i = arena.bullets.length - 1; i >= 0; i--) {
+                const b = arena.bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                if (b.x < 0 || b.x > w || b.y < 0 || b.y > h) {
+                    arena.bullets.splice(i, 1);
+                    continue;
+                }
+                ctx.fillStyle = '#00ff9d';
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Обновление конкурентов
+            for (let i = arena.enemies.length - 1; i >= 0; i--) {
+                const en = arena.enemies[i];
+                const ang = Math.atan2(arena.player.y - en.y, arena.player.x - en.x);
+                en.x += Math.cos(ang) * en.speed;
+                en.y += Math.sin(ang) * en.speed;
+
+                // Столкновение с пулями
+                for (let j = arena.bullets.length - 1; j >= 0; j--) {
+                    const b = arena.bullets[j];
+                    if (Math.hypot(en.x - b.x, en.y - b.y) < en.r + b.r) {
+                        en.hp -= 15;
+                        arena.bullets.splice(j, 1);
+                        sfx.hit();
+                        if (en.hp <= 0) {
+                            arena.loots.push({ x: en.x, y: en.y, value: en.reward, life: 500 });
+                            arena.enemies.splice(i, 1);
+                            if (Math.random() < 0.25) arena.wave++;
+                            break;
+                        }
+                    }
+                }
+                if (!arena.enemies[i]) continue;
+
+                // Урон игроку
+                if (Math.hypot(en.x - arena.player.x, en.y - arena.player.y) < en.r + arena.player.r) {
+                    arena.player.hp -= 0.65;
+                    if (arena.player.hp <= 0) {
+                        endArenaRaid();
+                        return;
+                    }
+                }
+
+                // Отрисовка врага
+                ctx.fillStyle = en.isBoss ? '#ff2a5f' : '#f97316';
+                ctx.beginPath();
+                ctx.arc(en.x, en.y, en.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 9px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(en.label, en.x, en.y + 3);
+            }
+
+            // Кейсы с деньгами (Лут)
+            for (let i = arena.loots.length - 1; i >= 0; i--) {
+                const l = arena.loots[i];
+                l.life--;
+                if (l.life <= 0) { arena.loots.splice(i, 1); continue; }
+
+                if (Math.hypot(l.x - arena.player.x, l.y - arena.player.y) < arena.player.r + 16) {
+                    arena.lootCollected += l.value;
+                    document.getElementById('arena-loot').textContent = formatMoney(arena.lootCollected);
+                    sfx.loot();
+                    arena.loots.splice(i, 1);
+                    continue;
+                }
+
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(l.x - 9, l.y - 7, 18, 14);
+                ctx.strokeStyle = '#a7f3d0';
+                ctx.strokeRect(l.x - 9, l.y - 7, 18, 14);
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 10px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('$', l.x, l.y + 3.5);
+            }
+
+            // Игрок (Агент)
+            ctx.fillStyle = '#00d2ff';
+            ctx.beginPath();
+            ctx.arc(arena.player.x, arena.player.y, arena.player.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Полоска HP игрока
+            const hpPct = Math.max(0, arena.player.hp / arena.player.maxHp);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(14, 14, 140, 12);
+            ctx.fillStyle = hpPct > 0.4 ? '#00ff9d' : '#ff2a5f';
+            ctx.fillRect(14, 14, 140 * hpPct, 12);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px Inter';
+            ctx.textAlign = 'left';
+            ctx.fillText(`ЗДОРОВЬЕ: ${Math.ceil(arena.player.hp)}%  |  ВОЛНА ${arena.wave}`, 14, 40);
+
+            arena.animId = requestAnimationFrame(arenaLoop);
+        }
+
+        // --- ОБНОВЛЕНИЕ ИНТЕРФЕЙСА И ИГРОВЫЕ ЦИКЛЫ ---
+        function updateHUD() {
+            document.getElementById('hud-balance').textContent = formatMoney(gameState.balance);
+            document.getElementById('hud-income').textContent = `+${formatMoney(gameState.passiveIncome)} / сек`;
+            document.getElementById('hud-my-stock').textContent = formatMoney(gameState.myStockPrice);
+            document.getElementById('stat-click-power').textContent = formatMoney(gameState.clickPower);
+            document.getElementById('combo-badge').textContent = `x${gameState.combo.toFixed(1)} КОМБО`;
+            document.getElementById('combo-bar').style.width = `${gameState.comboTimer}%`;
+
+            // Звание компании
+            let companyTitle = COMPANY_TITLES[0].title;
+            for (const t of COMPANY_TITLES) {
+                if (gameState.passiveIncome >= t.minIncome) companyTitle = t.title;
+            }
+            document.getElementById('hud-company-badge').textContent = companyTitle;
+        }
+
+        function startMainLoops() {
+            // Быстрый тик (100 мс): комбо, плавный пассивный доход
+            setInterval(() => {
+                if (gameState.passiveIncome > 0) {
+                    gameState.balance += gameState.passiveIncome / 10;
+                }
+                if (gameState.comboTimer > 0) {
+                    gameState.comboTimer = Math.max(0, gameState.comboTimer - 3.5);
+                    if (gameState.comboTimer === 0) gameState.combo = 1.0;
+                }
+                updateHUD();
+            }, 100);
+
+            // Секундный тик: обновление магазина, биржи и ботов
+            setInterval(() => {
+                // Имитация активности ботов
+                Object.values(gameState.players).forEach(p => {
+                    if (p.isBot) {
+                        p.balance += (p.passiveIncome || 5) + Math.random() * 12;
+                        p.stockPrice = Math.max(4, +(p.stockPrice * (1 + (Math.random() - 0.46) * 0.04)).toFixed(2));
+                    }
+                });
+                syncPlayerStocks();
+                tickStockMarket();
+                if (!document.getElementById('tab-office').classList.contains('hidden')) {
+                    renderUpgrades();
+                }
+                renderLeaderboard();
+            }, 1500);
+
+            // Облачная синхронизация каждые 3 секунды
+            syncInterval = setInterval(() => {
+                syncMyPlayerToCloud();
+            }, 3000);
+        }
+
+        // --- ПРИВЯЗКА СОБЫТИЙ DOM ---
+        document.getElementById('btn-create-room').addEventListener('click', () => {
+            const code = generateRoomCode();
+            const withBots = document.getElementById('chk-add-bots').checked;
+            enterRoom(code, true, withBots);
+        });
+
+        document.getElementById('btn-join-code').addEventListener('click', () => {
+            const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+            if (code.length < 3) {
+                showToast("Ошибка", "Введите корректный код комнаты", "warn");
+                return;
+            }
+            enterRoom(code, false, false);
+        });
+
+        document.getElementById('main-click-btn').addEventListener('click', handleMainClick);
+
+        document.getElementById('btn-copy-room').addEventListener('click', () => {
+            const code = gameState.roomCode;
+            const tempInput = document.createElement('input');
+            tempInput.value = code;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast("Код скопирован!", `Отправьте код #${code} другу, чтобы он зашёл в вашу комнату`, "success");
+        });
+
+        document.getElementById('btn-toggle-sound').addEventListener('click', (e) => {
+            sfx.enabled = !sfx.enabled;
+            e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇';
+        });
+
+        document.getElementById('btn-leave-room').addEventListener('click', () => {
+            window.location.reload();
+        });
+
+        // Переключение вкладок
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.tab;
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('bg-emerald-500', 'text-slate-950', 'shadow-md');
+                    b.classList.add('text-slate-400');
+                });
+                btn.classList.add('bg-emerald-500', 'text-slate-950', 'shadow-md');
+                btn.classList.remove('text-slate-400');
+
+                document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+                const activeSec = document.getElementById(`tab-${target}`);
+                activeSec.classList.remove('hidden');
+
+                if (target === 'market') {
+                    gameState.status = 'Торгует на бирже 📈';
+                    renderStocksList();
+                    drawStockChart();
+                } else if (target === 'arena') {
+                    gameState.status = 'В 2D-арене 🔫';
+                } else {
+                    gameState.status = 'Кликает 💸';
+                    if (arena.active) endArenaRaid();
+                }
+                syncMyPlayerToCloud();
+            });
+        });
+
+        // Кнопки запуска 2D-арены
+        document.getElementById('btn-start-arena').addEventListener('click', startArenaRaid);
+        document.getElementById('btn-overlay-play').addEventListener('click', startArenaRaid);
+
+        // Чат комнаты
+        document.getElementById('chat-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            input.value = '';
+            postRoomEvent(msg, 'chat', gameState.nickname);
+        });
+
+        // Запуск при загрузке
+        window.addEventListener('load', () => {
+            initArena();
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
